@@ -1,0 +1,17 @@
+h1{
+background-color: aqua;
+text-align: center;
+color :black
+}
+body{
+    background-color: bisque;
+}
+h1.welcome{
+    color: blue;
+    background:red;
+    font-size:60px
+
+}
+h1.welcome.last{
+    color: green;
+}
