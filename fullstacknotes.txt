@@ -1,0 +1,366 @@
+basics of full stack application works::
+
+https://en.wikipedia.org/w/index.php?title=Javascript#History
+
+Scheme :  https
+host   :  en.wikipedia.org
+path   :  /w/index.php
+Query  :  title=Javascript
+
+
+
+
+
+http essentials:
+{get,post,put/patch,delete}
+
+
+-----------------------------------------------------------------------------------------------------------
+
+Javascript
+its a scripting lang
+its a loosely-typed / duck-typed language :  datatype doesnt need to be explictly stated compiler decide it on runtime
+---------------------------
+variable declaration:
+{var
+let
+const}
+---------------------------------------------------------------------------------
+difference:
+ var :{
+    var allows redeclaration/reassignment of same variable
+       eg:
+          var a=10
+          a=20
+          output  :
+                20
+       }
+
+
+ let :{
+    let allows reassignment of same variable
+       eg:
+          let a=10
+          let a=20
+          output  :
+                20
+
+
+ }
+
+ const :{
+    doesnt allow redeclaration/reassignment of same variable
+    }
+
+----------------------------------------------------------------------------
+
+
+
+ (==)checks the match of the variables
+(===) is known as split equality operator it also checks the datatype.
+----------------------------------------------------------------------------
+function declaration:
+------------------
+named fuction declaration:
+
+
+  fuction sayhello(){   //named func declaration sayhello
+  console.log("hello");
+  };
+  sayhello(); //prints hello
+  sayhello(); //prints hello
+
+
+-------------------
+Anonymous function declaration
+
+var sayhello = function(){
+console.log("hello")
+}
+sayhello();
+sayhello();
+-------------------
+Arrow function declaration (es6 feature)
+
+var sayhello =() =>{
+console.log("hello")
+}
+sayhello();
+sayhello();
+
+----------
+Eg program
+----------
+let add = (a,b)=>{
+return a+b
+}
+let result = add(2,7)
+console.log(result)
+
+-----------------------------------------
+
+
+let greeting = name => `hello ${name}`
+let result = greeting(`raja`)
+console.log(result)
+
+
+-----------------------------------------
+
+Objects in Javascript:
+
+eg program:
+   const person = {
+        name : "alex",
+        age : 25,
+        height : 5.5
+    }
+
+    console.log(person)
+    console.log("Person Name : "+person.name)
+    console.log("Person age : "+person.age)
+    console.log("Person height : "+person.height)
+
+-----------
+nested Objects:
+
+const person = {
+        name : "alex",
+        age : 25,
+        height : 5.5,
+        hobbies : ["Running","Cycling"],
+        marks : {
+            math : 80,
+            science : 75,
+            social : 70
+        }
+    }
+
+    console.log(person)
+    console.log("Person Name : "+person.name)
+    console.log("Person age : "+person.age)
+    console.log("Person height : "+person.height)
+    console.log(person.marks.science)
+    //dynamic
+    const sub = "social"
+    console.log("person mark : "+ person.mark(sub) )
+
+
+------------------------------
+
+
+const person = {
+        name : "alex",
+        age : 25,
+        height : 5.5,
+        hobbies : ["Running","Cycling"],
+        marks : {
+            math : 80,
+            science : 75,
+            social : 70
+        }
+    }
+
+    console.log(person)
+    console.log("Person Name : "+person.name)
+    console.log("Person age : "+person.age)
+    console.log("Person height : "+person.height)
+    console.log(person.marks.science)
+    //dynamic
+    const sub = "social"
+    console.log("person mark : "+ person.marks[sub])
+    console.log(person.name +"'s "+ sub + " mark is "+person.marks[sub]) //BOTH ARE SAME BUT USING DIFF METH
+    console.log(`${person.name}'s ${sub} mark is ${person.marks[sub]} `) //BOTH ARE SAME
+
+-------------------------------------------------
+ARRAY FUNC
+
+
+const arr = [1,2,3,4,5,"alex",true,5.50,'a']
+console.log(arr)
+console.log(arr[6])
+console.log(arr.length)
+
+//push func
+
+arr.push(10)
+console.log(arr)
+
+//pop
+
+const res = arr.pop()
+console.log(res)
+console.log(arr)
+
+-------------------
+
+looping meth in array
+
+const arr = [1,2,3,4,5]
+
+arr.forEach((element)=>{       //forEach is used for looping inside the array
+console.log(element*2)}
+)
+
+
+-----------
+looping and conditional
+
+const arr = [1,2,3,4,5]
+
+arr.forEach((element)=>{       //forEach is used for looping inside the array
+if(element%2===0)
+console.log(element + ':' + "is Even")
+else
+console.log(element+':' + "is Odd" )
+}
+)
+
+--------------------
+looping and conditional but using ternary op
+
+const arr = [1,2,3,4,5]
+
+arr.forEach((element)=>{                                //forEach is used for looping inside the array
+(element%2===0)?                                        // ? and : (ternary op) is used instead of if-else
+console.log(element + ':' + "is Even")
+:
+console.log(element+':' + "is Odd" )
+}
+)
+-----------------------------------------------------------------------
+
+const arr = [1,2,3,4,5]
+
+let result = arr.map((e1)=>{   //map used to transform the array into a new transformed array
+    return e1*2
+})
+
+console.log(result)
+console.log(arr)
+
+
+----
+Output :
+
+[ 2, 4, 6, 8, 10 ]
+[ 1, 2, 3, 4, 5 ]
+
+-----------------------
+const arr = [1,2,3,4,5]
+
+let result = arr.map((e1)=>{                  //map used to transform the array into a new transformed array
+    return e1%2 == 0 ? "Even" : "Odd"               //to find odd or even
+})
+
+console.log(result)
+console.log(arr)
+
+------
+output :
+
+[ 'Odd', 'Even', 'Odd', 'Even', 'Odd' ]
+
+----------------------------------------------------------------
+
+const arr = [1,2,3,4,5]
+
+let arr =arr.filter((e1)=>{
+return e1%2==1})
+console.log(arr)
+
+output :
+[ 1, 3, 5 ]
+
+----------------------------------------------------------------
+
+
+const person = {
+        name : "alex",
+        age : 25,
+        height : 5.5,
+        hobbies : ["Running","Cycling"],
+        marks : {
+            math : 80,
+            science : 75,
+            social : 70
+        }
+    }
+
+    const {name,age,height:h}= person                   //aliasing height as h  from person
+    console.log(h)
+----------------------------------------------------------------
+
+
+const person = {
+        name : "alex",
+        age : 25,
+        height : 5.5,
+        hobbies : ["Running","Cycling"],
+        marks : {
+            math : 80,
+            science : 75,
+            social : 70
+        }
+    }
+
+    const {name,age,height:h,weight=65}= person                   //declaring weight here
+    console.log(weight)
+
+---------------------------------------------------------------
+Array Destructuring:
+
+const arr = [10,20,30]
+const [first,second]=arr
+console.log(second)
+console.log(first)
+
+output :
+20
+10
+----------
+//for last element
+-----------
+const arr = [10,20,30]
+const [, ,a]=arr
+console.log(a)
+
+ output
+ 30
+ ----------
+ //for middle element
+ ---------
+ const arr = [10,20,30]
+ const[,a,]=arr                                         //position is important
+ console.log(a)
+
+-----------------------------------------------------------------
+
+Spread operator
+
+( sybmol (...)used to take  a shallow copy of the array)
+
+const arr1=[1,2,3]
+const arr2=[...arr1]                                // shallow copy of the arr1
+
+arr2.push(10)
+console.log(arr1)
+console.log(arr2)
+
+output:
+[ 1, 2, 3 ]
+[ 1, 2, 3, 10 ]
+
+--------------------------------
+Using Objects instead of array
+
+const obj1={a:10,b:20}
+const obj2={...obj1}
+obj2.c = 30
+console.log(obj1)
+console.log(obj2)
+
+output  :
+{ a: 10, b: 20 }
+{ a: 10, b: 20, c: 30 }
+
