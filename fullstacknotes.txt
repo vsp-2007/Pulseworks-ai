@@ -170,7 +170,7 @@ const person = {
     const sub = "social"
     console.log("person mark : "+ person.marks[sub])
     console.log(person.name +"'s "+ sub + " mark is "+person.marks[sub]) //BOTH ARE SAME BUT USING DIFF METH
-    console.log(`${person.name}'s ${sub} mark is ${person.marks[sub]} `) //BOTH ARE SAME
+    console.log(`${person.name}'s ${sub} mark is ${person.marks\[sub]} `) //BOTH ARE SAME
 
 -------------------------------------------------
 ARRAY FUNC
@@ -230,7 +230,7 @@ console.log(element+':' + "is Odd" )
 )
 -----------------------------------------------------------------------
 
-const arr = [1,2,3,4,5]
+const arr = [1,2,3,4,5]		//map is a higher order function
 
 let result = arr.map((e1)=>{   //map used to transform the array into a new transformed array
     return e1*2
@@ -364,3 +364,196 @@ output  :
 { a: 10, b: 20 }
 { a: 10, b: 20, c: 30 }
 
+
+------------------------------------
+
+Callback Functions :
+
+const func1 = (cb) => {             //A function which is passed as an argument to another function
+cb()                                //here func1 is a higher order function  eg of higher order func : for-each,map
+}
+
+const func2 = () => {
+	console.log("hello")
+}                                               //here cb is calling fn
+
+func1(func2)
+
+-----------------------------------
+
+Javascript is  a single Threaded  Synchronous language
+
+----------------------------------
+setTimeout:
+
+executes syncronous tasks first . setTimeout is used to delay a function's execution without blocking JavaScript's single thread
+
+eg
+
+console.log("Start")
+setTimout(()=>{
+    console.log("hello")        //waits for 1 sec to print hello
+}, 1000)
+console.log("end")
+
+
+Output:
+
+Start
+end
+hello
+
+----------------------------------------------
+setInterval:
+
+eg
+setInterval(()=>{
+    console.log("Hello")
+},1000)
+
+output:
+prints "hello" for every one second infinitly.
+----
+So,we use clearInterval()
+
+eg:
+let i=1
+let Interval = setInterval(()=>{
+console.log("hello")
+if(i==5){
+clearInterval(Interval)
+} i++
+},1000)
+
+output :
+
+hello
+hello
+hello
+hello
+hello
+
+--------------------------------------------------------
+Promises
+
+A Promises is an object that represent the eventual completion ( or failure)
+of a asynchronous operation and its resulting value. It lets you handle tasks like network requests or timers without blocking the rest of your code.
+
+
+
+Promise States:
+
+• Pending: The initial state; the operation is still running.
+• Fulfilled: The operation succeeded and produced a value.
+• Rejected: The operation failed with an error or reason
+
+
+Methods:
+
+• .then(): Attaches callbacks that run when the promise fulfills, returning a new promise for chaining.
+• .catch(): Handles errors when a promise is rejected.
+• .finally(): Runs cleanup code once the promise settles, regardless of success or failure.
+
+
+eg
+
+const myPromise = new Promise((resolve,reject)=>{
+    setTimeout(()=>{
+    resolve("hi")
+    },3000)
+})
+console.log("Start")
+myPromise.then((data)=>{
+console.log(data)
+}).catch((err)=>{console.log("error: ",err)})
+console.log("END")
+
+output:
+Start
+END
+hi
+
+-------------------------------------------------------------------------------------------------------------------------------------------
+
+
+react - vite - oxlint
+
+
+
+
+jsx fragmentation ..
+A JSX Fragment (<>...</> or <React.Fragment>...</React.Fragment>) lets you group multiple sibling elements in a React component without adding an extra node to the HTML DOM
+
+------------------------------------------------------------many content got applyed in the code so notes not taken-----------------------------
+useState() is a utility function that is developed by react developers as a hook for changing variable in the ui.
+useState is a built-in React Hook that lets you add and manage state (data that changes over time) inside functional components
+
+it uses an array
+
+
+------------------------
+virtual dom
+used by react to reconsiderate dom.there would be two virtual dom for comparision.
+
+
+***content aren't available***🥲
+forgot to note
+-----------------------------------------------------------------------------------------
+useEffect
+
+useffect used to handle side effect of a react component
+
+it has 2 arguments
+callback function
+dependency array
+
+eg 
+const counter = () = {
+****%%%%****
+useffect(()=>{console.log("hello"},[count])
+
+empty dep array
+[count] -on mounting - when count changes
+no dep array - on mounting -on every re-render
+
+****blanked out so content not available 
+-------------------
+USEMEMO 
+ 
+both methods can be used to check odd or even but useMemo is more efficient as it only recalculates when the count changes, while useEffect runs after every render.
+const oddeven = useMemo(
+        () => (count % 2 === 0 ? 'even' : 'odd'),
+        [count]
+    ) 
+
+
+same as above
+--------------------------
+
+
+axios  - used for api calls (get,post,etc)
+
+
+-----------------------------
+
+Node is a runtime environment.
+express js is a lightweight built on top of node js .
+it will reduce the no of line in the code,complexity and it automatically Handles some functions by default
+
+
+---------------------------------------------
+
+async func
+
+awake should be always called inside the async function
+
+-------------
+const testFn = async()=>{
+try{
+const data = await p1
+const.log = (data)
+}catch(err) {
+console.log("Error",err)
+}}
+
+testFn()
