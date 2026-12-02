@@ -9,8 +9,8 @@ import { useAuth } from "../context/AuthContext.jsx";
 const taskSchema = z.object({
     title: z.string().trim().min(3, "Title must be 3-120 characters.").max(120),
     description: z.string().max(2000, "Description must be at most 2,000 characters."),
-    status: z.enum(["todo", "in_progress", "done"]),
-    priority: z.enum(["low", "medium", "high"]),
+    status: z.enum(["To Do", "In Progress", "Done"]),
+    priority: z.enum(["Low", "Medium", "High"]),
     dueDate: z.string(),
     owner: z.string().min(1),
 });
@@ -18,37 +18,37 @@ const taskSchema = z.object({
 const initialValues = {
     title: "",
     description: "",
-    status: "todo",
-    priority: "medium",
+    status: "To Do",
+    priority: "Medium",
     dueDate: "",
     owner: "",
 };
 
 const statusLabels = {
-    todo: "To do",
-    in_progress: "In progress",
-    done: "Done",
+    "To Do": "To do",
+    "In Progress": "In progress",
+    Done: "Done",
 };
 
 const statusStyles = {
-    todo: "bg-slate-100 text-slate-700",
-    in_progress: "bg-blue-100 text-[#2C5282]",
-    done: "bg-green-100 text-[#2F855A]",
+    "To Do": "bg-slate-100 text-slate-700",
+    "In Progress": "bg-blue-100 text-[#2C5282]",
+    Done: "bg-green-100 text-[#2F855A]",
 };
 
 const priorityStyles = {
-    low: "bg-slate-100 text-slate-700",
-    medium: "bg-amber-100 text-[#8A5A13]",
-    high: "bg-red-100 text-[#9B2C2C]",
+    Low: "bg-slate-100 text-slate-700",
+    Medium: "bg-amber-100 text-[#8A5A13]",
+    High: "bg-red-100 text-[#9B2C2C]",
 };
 
 const sampleTasks = [
-    { title: "Prepare Q4 product update", description: "Collect launch metrics and draft the update for the leadership review.", status: "in_progress", priority: "high" },
-    { title: "Review onboarding feedback", description: "Group the latest customer feedback and identify recurring friction points.", status: "todo", priority: "medium" },
-    { title: "Update API documentation", description: "Document the new task filters and add request examples.", status: "todo", priority: "low" },
-    { title: "Approve design handoff", description: "Check the final dashboard states and send notes to engineering.", status: "done", priority: "medium" },
-    { title: "Plan team retro", description: "Prepare a short agenda and gather topics from the team.", status: "in_progress", priority: "low" },
-    { title: "Audit workspace permissions", description: "Verify that workspace roles have the expected access.", status: "todo", priority: "high" },
+    { title: "Prepare Q4 product update", description: "Collect launch metrics and draft the update for the leadership review.", status: "In Progress", priority: "High" },
+    { title: "Review onboarding feedback", description: "Group the latest customer feedback and identify recurring friction points.", status: "To Do", priority: "Medium" },
+    { title: "Update API documentation", description: "Document the new task filters and add request examples.", status: "To Do", priority: "Low" },
+    { title: "Approve design handoff", description: "Check the final dashboard states and send notes to engineering.", status: "Done", priority: "Medium" },
+    { title: "Plan team retro", description: "Prepare a short agenda and gather topics from the team.", status: "In Progress", priority: "Low" },
+    { title: "Audit workspace permissions", description: "Verify that workspace roles have the expected access.", status: "To Do", priority: "High" },
 ];
 
 const safeMessage = (error) => error.response?.data?.message || "Could not complete the request. Please try again.";
@@ -73,7 +73,7 @@ const Tasks = () => {
         let isMounted = true;
         api.get("/tasks", { params: { page: 1, limit: 50 } })
             .then((response) => {
-                if (isMounted) setTasks(response.data.items);
+                if (isMounted) setTasks(response.data);
             })
             .catch((error) => {
                 if (isMounted) setRequestError(safeMessage(error));
@@ -103,13 +103,13 @@ const Tasks = () => {
         };
         try {
             if (editingTask) {
-                const response = await api.patch(`/tasks/${editingTask._id}`, details);
+                const response = await api.put(`/tasks/${editingTask._id}`, details);
                 setTasks((currentTasks) => currentTasks.map((task) =>
-                    task._id === editingTask._id ? response.data.task : task
+                    task._id === editingTask._id ? response.data : task
                 ));
             } else {
                 const response = await api.post("/tasks", details);
-                setTasks((currentTasks) => [response.data.task, ...currentTasks]);
+                setTasks((currentTasks) => [response.data, ...currentTasks]);
             }
             reset({ ...initialValues, owner: user.name });
             setEditingTask(null);
@@ -160,7 +160,7 @@ const Tasks = () => {
             for (const sampleTask of sampleTasks) {
                 try {
                     const response = await api.post("/tasks", { ...sampleTask, owner: user.name });
-                    createdTasks.push(response.data.task);
+                    createdTasks.push(response.data);
                 } catch {
                     failedCount += 1;
                 }
@@ -223,17 +223,17 @@ const Tasks = () => {
                         <div>
                             <label htmlFor="status" className="mb-1 block text-sm font-medium">Status</label>
                             <select id="status" {...register("status")} className="w-full rounded-md border border-[#C5CEDB] bg-white px-3 py-2 focus:outline-2 focus:outline-[#C8963E]">
-                                <option value="todo">To do</option>
-                                <option value="in_progress">In progress</option>
-                                <option value="done">Done</option>
+                                <option value="To Do">To do</option>
+                                <option value="In Progress">In progress</option>
+                                <option value="Done">Done</option>
                             </select>
                         </div>
                         <div>
                             <label htmlFor="priority" className="mb-1 block text-sm font-medium">Priority</label>
                             <select id="priority" {...register("priority")} className="w-full rounded-md border border-[#C5CEDB] bg-white px-3 py-2 focus:outline-2 focus:outline-[#C8963E]">
-                                <option value="low">Low</option>
-                                <option value="medium">Medium</option>
-                                <option value="high">High</option>
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
                             </select>
                         </div>
                     </div>
@@ -252,7 +252,7 @@ const Tasks = () => {
                 <div className="min-w-0">
                     <div className="mb-3 flex flex-col gap-2 rounded-lg border border-[#C5CEDB] bg-white p-3 lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex flex-wrap gap-1" role="group" aria-label="Filter tasks by status">
-                            {["all", "todo", "in_progress", "done"].map((status) => {
+                            {["all", "To Do", "In Progress", "Done"].map((status) => {
                                 const label = status === "all" ? "All" : statusLabels[status];
                                 const isActive = statusFilter === status;
                                 return (

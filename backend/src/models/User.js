@@ -14,34 +14,17 @@ const userSchema = new mongoose.Schema(
             required: true,
             unique: true,
             lowercase: true,
-            trim: true
+            trim: true,
         },
         passwordHash: {
             type: String,
             required: true,
-            select: false
+            select: false,
         },
         role: {
             type: String,
             enum: ["admin", "member"],
-            default: "member"
-        },
-        workspaceId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "Workspace",
-            required: true,
-            index: true
-        },
-        failedLoginCount: {
-            type: Number,
-            default: 0
-        },
-        lockUntil: {
-            type: Date
-        },
-        isActive: {
-            type: Boolean,
-            default: true
+            default: "member",
         },
     },
     { timestamps: true }

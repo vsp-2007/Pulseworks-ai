@@ -13,7 +13,7 @@ const Settings = () => {
                     <div><dt className="text-xs uppercase tracking-wide text-slate-500">Name</dt><dd className="mt-1 font-medium">{user?.name}</dd></div>
                     <div><dt className="text-xs uppercase tracking-wide text-slate-500">Email</dt><dd className="mt-1 break-all font-medium">{user?.email}</dd></div>
                     <div><dt className="text-xs uppercase tracking-wide text-slate-500">Role</dt><dd className="mt-1 font-medium capitalize">{user?.role}</dd></div>
-                    <div><dt className="text-xs uppercase tracking-wide text-slate-500">Workspace ID</dt><dd className="mt-1 break-all font-mono text-sm">{user?.workspaceId}</dd></div>
+                    <div><dt className="text-xs uppercase tracking-wide text-slate-500">Account ID</dt><dd className="mt-1 break-all font-mono text-sm">{user?.id}</dd></div>
                 </dl>
                 <p className="mt-6 border-t border-slate-100 pt-4 text-sm text-slate-600">
                     Passwords are stored as bcrypt hashes. Your session is held in an HttpOnly cookie and is not available to browser JavaScript.

@@ -14,7 +14,6 @@ const registerSchema = z.object({
         .regex(/[A-Z]/, "Include an uppercase letter.")
         .regex(/[0-9]/, "Include a number.")
         .regex(/[^A-Za-z0-9]/, "Include a symbol."),
-    workspaceName: z.string().trim().min(2, "Workspace name must have at least 2 characters.").max(80),
 });
 
 const Register = () => {
@@ -44,13 +43,12 @@ const Register = () => {
             <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-md space-y-4 rounded-xl border border-[#C5CEDB] bg-white p-7 shadow-sm">
                 <div>
                     <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#B7791F]">PulseWorks AI</p>
-                    <h1 className="mt-2 text-2xl font-bold text-[#1F3A5F]">Create your workspace</h1>
-                    <p className="mt-1 text-sm text-slate-600">Your account will be the workspace administrator.</p>
+                    <h1 className="mt-2 text-2xl font-bold text-[#1F3A5F]">Create your account</h1>
+                    <p className="mt-1 text-sm text-slate-600">Sign up to start managing your tasks.</p>
                 </div>
                 {[
                     ["name", "Your name", "text"],
                     ["email", "Email", "email"],
-                    ["workspaceName", "Workspace name", "text"],
                     ["password", "Password", "password"],
                 ].map(([field, label, type]) => (
                     <div key={field}>
@@ -61,7 +59,7 @@ const Register = () => {
                 ))}
                 {error && <p className="rounded-md bg-red-50 p-3 text-sm text-[#9B2C2C]" role="alert">{error}</p>}
                 <button disabled={submitting} type="submit" className="w-full rounded-md bg-[#1F3A5F] px-4 py-2.5 font-semibold text-white hover:bg-[#294c78] disabled:cursor-not-allowed disabled:opacity-60">
-                    {submitting ? "Creating..." : "Create workspace"}
+                    {submitting ? "Creating..." : "Create account"}
                 </button>
                 <p className="text-center text-sm text-slate-600">Already registered? <Link to="/login" className="font-semibold text-[#1F3A5F] underline">Sign in</Link></p>
             </form>

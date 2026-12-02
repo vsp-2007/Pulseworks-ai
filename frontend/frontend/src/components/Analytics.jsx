@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import api from "../api/client.js";
 
 const statusNames = [
-    ["todo", "To do", "border-slate-300"],
-    ["in_progress", "In progress", "border-blue-300"],
-    ["done", "Done", "border-green-300"],
+    ["To Do", "To do", "border-slate-300"],
+    ["In Progress", "In progress", "border-blue-300"],
+    ["Done", "Done", "border-green-300"],
 ];
 const priorityNames = [
-    ["low", "Low", "text-slate-700"],
-    ["medium", "Medium", "text-[#B7791F]"],
-    ["high", "High", "text-[#9B2C2C]"],
+    ["Low", "Low", "text-slate-700"],
+    ["Medium", "Medium", "text-[#B7791F]"],
+    ["High", "High", "text-[#9B2C2C]"],
 ];
 
 const Analytics = () => {

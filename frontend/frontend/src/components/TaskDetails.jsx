@@ -12,7 +12,7 @@ const TaskDetails = () => {
         let isMounted = true;
         api.get(`/tasks/${id}`)
             .then((response) => {
-                if (isMounted) setTask(response.data.task);
+                if (isMounted) setTask(response.data);
             })
             .catch((requestError) => {
                 if (isMounted) setError(requestError.response?.data?.message || "Could not load this task.");
@@ -39,7 +39,7 @@ const TaskDetails = () => {
     return (
         <article className="rounded-xl border border-[#C5CEDB] bg-white p-6 shadow-sm">
             <Link to="/tasks" className="text-sm font-medium text-[#1F3A5F] underline">← Back to tasks</Link>
-            <p className="mt-6 text-sm font-medium capitalize text-[#B7791F]">{task.priority} priority · {task.status.replace("_", " ")}</p>
+            <p className="mt-6 text-sm font-medium text-[#B7791F]">{task.priority} priority · {task.status}</p>
             <h2 className="mt-2 break-words text-3xl font-bold text-[#1F3A5F]">{task.title}</h2>
             <p className="mt-5 whitespace-pre-wrap break-words text-slate-700">{task.description || "No description provided."}</p>
             <dl className="mt-8 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
