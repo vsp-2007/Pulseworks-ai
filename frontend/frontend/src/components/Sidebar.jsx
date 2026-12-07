@@ -1,6 +1,7 @@
 import { NavLink } from "react-router";
 
 const links = [
+    { to: "/workspace", label: "Workspaces" },
     { to: "/tasks", label: "Tasks" },
     { to: "/analytics", label: "Analytics" },
     { to: "/settings", label: "Settings" },

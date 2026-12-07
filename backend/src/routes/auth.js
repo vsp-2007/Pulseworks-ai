@@ -5,7 +5,7 @@ import User from "../models/User.js";
 import requireAuth from "../middlewares/auth.js";
 
 const router = Router();
-const jwtSecret = process.env.JWT_SECRET || "some-random-long-string";
+const jwtSecret = process.env.JWT_SECRET;
 
 const publicUser = (user) => ({
     id: user._id.toString(),

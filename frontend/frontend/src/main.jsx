@@ -10,6 +10,7 @@ import Register from "./components/Register.jsx";
 import Settings from "./components/Settings.jsx";
 import TaskDetails from "./components/TaskDetails.jsx";
 import Tasks from "./components/Tasks.jsx";
+import Workspace from "./components/Workspace.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./router/ProtectedRoute.jsx";
 
@@ -22,7 +23,8 @@ createRoot(document.getElementById("root")).render(
                     <Route path="/register" element={<Register />} />
                     <Route element={<ProtectedRoute />}>
                         <Route element={<App />}>
-                            <Route index element={<Navigate to="/tasks" replace />} />
+                            <Route index element={<Navigate to="/workspace" replace />} />
+                            <Route path="workspace" element={<Workspace />} />
                             <Route path="tasks" element={<Tasks />} />
                             <Route path="tasks/:id" element={<TaskDetails />} />
                             <Route path="analytics" element={<Analytics />} />

@@ -23,7 +23,6 @@ const App = () => {
             <header className="h-[64px] border-b border-[#172C46] bg-[#1F3A5F] px-5 text-white sm:px-8">
                 <div className="mx-auto flex h-full max-w-[1500px] items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="grid h-8 w-8 place-items-center rounded-md border border-[#D9B96E] text-xs font-bold text-[#F3D58A]">PW</div>
                         <div>
                             <h1 className="text-sm font-bold leading-tight">PulseWorks AI</h1>
                             <p className="text-[11px] text-slate-300">Team workspace</p>

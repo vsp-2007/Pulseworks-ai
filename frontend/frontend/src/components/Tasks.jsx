@@ -24,6 +24,10 @@ const initialValues = {
     owner: "",
 };
 
+const MAX_TASK_UPLOAD_FILES = 5;
+const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
+const ALLOWED_ATTACHMENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 const statusLabels = {
     "To Do": "To do",
     "In Progress": "In progress",
@@ -60,10 +64,10 @@ const Tasks = () => {
     const [requestError, setRequestError] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
     const [search, setSearch] = useState("");
-    const [editingTask, setEditingTask] = useState(null);
     const [saving, setSaving] = useState(false);
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [loadingSamples, setLoadingSamples] = useState(false);
+    const [newTaskAttachments, setNewTaskAttachments] = useState([]);
     const { register, handleSubmit, reset, formState: { errors } } = useForm({
         resolver: zodResolver(taskSchema),
         defaultValues: { ...initialValues, owner: user?.name || "" },
@@ -95,44 +99,52 @@ const Tasks = () => {
 
     const submitTask = async (values) => {
         setRequestError("");
+        if (newTaskAttachments.length > MAX_TASK_UPLOAD_FILES) {
+            setRequestError(`Choose no more than ${MAX_TASK_UPLOAD_FILES} images.`);
+            return;
+        }
+        if (newTaskAttachments.some((file) => file.size > MAX_ATTACHMENT_SIZE)) {
+            setRequestError("Each image must be 5 MB or smaller.");
+            return;
+        }
+        if (newTaskAttachments.some((file) => !ALLOWED_ATTACHMENT_TYPES.includes(file.type))) {
+            setRequestError("Choose JPEG, PNG, WebP, or GIF images.");
+            return;
+        }
         setSaving(true);
+        let postSaveError = "";
         const details = {
             ...values,
             dueDate: values.dueDate || null,
-            owner: editingTask?.owner || user.name,
+            owner: user.name,
         };
         try {
-            if (editingTask) {
-                const response = await api.put(`/tasks/${editingTask._id}`, details);
-                setTasks((currentTasks) => currentTasks.map((task) =>
-                    task._id === editingTask._id ? response.data : task
-                ));
-            } else {
-                const response = await api.post("/tasks", details);
-                setTasks((currentTasks) => [response.data, ...currentTasks]);
+            const response = await api.post("/tasks", details);
+            let createdTask = response.data;
+            if (newTaskAttachments.length) {
+                const formData = new FormData();
+                newTaskAttachments.forEach((file) => formData.append("attachments", file));
+                try {
+                    const uploadResponse = await api.post(
+                        `/tasks/${createdTask._id}/attachments`,
+                        formData,
+                        { timeout: 120000 }
+                    );
+                    createdTask = uploadResponse.data;
+                } catch (attachmentError) {
+                    postSaveError = `Task created, but image upload failed: ${safeMessage(attachmentError)}`;
+                }
             }
+            setTasks((currentTasks) => [createdTask, ...currentTasks]);
             reset({ ...initialValues, owner: user.name });
-            setEditingTask(null);
+            setNewTaskAttachments([]);
             setShowCreateForm(false);
+            if (postSaveError) setRequestError(postSaveError);
         } catch (error) {
             setRequestError(safeMessage(error));
         } finally {
             setSaving(false);
         }
-    };
-
-    const startEditing = (task) => {
-        setEditingTask(task);
-        setShowCreateForm(true);
-        reset({
-            title: task.title,
-            description: task.description || "",
-            status: task.status,
-            priority: task.priority,
-            dueDate: task.dueDate ? task.dueDate.slice(0, 10) : "",
-            owner: task.owner,
-        });
-        window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
     const removeTask = async (taskId) => {
@@ -143,12 +155,6 @@ const Tasks = () => {
         } catch (error) {
             setRequestError(safeMessage(error));
         }
-    };
-
-    const cancelEdit = () => {
-        setEditingTask(null);
-        setShowCreateForm(false);
-        reset({ ...initialValues, owner: user.name });
     };
 
     const loadSampleTasks = async () => {
@@ -192,8 +198,12 @@ const Tasks = () => {
                         aria-expanded={showCreateForm}
                         aria-controls="create-task-form"
                         onClick={() => {
-                            if (showCreateForm && editingTask) cancelEdit();
-                            else setShowCreateForm((isOpen) => !isOpen);
+                            if (showCreateForm) {
+                                setNewTaskAttachments([]);
+                                setShowCreateForm(false);
+                            } else {
+                                setShowCreateForm(true);
+                            }
                         }}
                         className="inline-flex h-9 items-center gap-2 rounded-md bg-[#1F3A5F] px-3 text-sm font-semibold text-white hover:bg-[#294c78] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8963E]"
                     >
@@ -207,7 +217,7 @@ const Tasks = () => {
 
             {showCreateForm && <form id="create-task-form" onSubmit={handleSubmit(submitTask)} className="mb-4 grid gap-3 rounded-lg border border-[#C5CEDB] bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-4">
                     <div className="border-b border-slate-100 pb-3">
-                        <h3 className="text-sm font-bold text-[#1F3A5F]">{editingTask ? "Edit task" : "New task"}</h3>
+                        <h3 className="text-sm font-bold text-[#1F3A5F]">New task</h3>
                     </div>
                     <div>
                         <label htmlFor="title" className="mb-1 block text-sm font-medium">Title</label>
@@ -218,6 +228,21 @@ const Tasks = () => {
                         <label htmlFor="description" className="mb-1 block text-sm font-medium">Description</label>
                         <textarea id="description" rows={3} maxLength={2000} {...register("description")} className="w-full rounded-md border border-[#C5CEDB] px-3 py-2 focus:outline-2 focus:outline-[#C8963E]" placeholder="Add context or next steps" />
                         {errors.description && <p className="mt-1 text-sm text-[#9B2C2C]" role="alert">{errors.description.message}</p>}
+                    </div>
+                    <div>
+                        <label htmlFor="task-attachments" className="mb-1 block text-sm font-medium">Attachments <span className="font-normal text-slate-500">(optional)</span></label>
+                        <input
+                            id="task-attachments"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            multiple
+                            onChange={(event) => {
+                                setNewTaskAttachments(Array.from(event.target.files || []));
+                                setRequestError("");
+                            }}
+                            className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:font-medium"
+                        />
+                        <p className="mt-1 text-xs text-slate-500">Up to 5 images, 5 MB each. They’ll upload after the task is created.</p>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
@@ -243,9 +268,8 @@ const Tasks = () => {
                     </div>
                     <div className="flex items-end gap-2">
                         <button disabled={saving} type="submit" className="rounded-md bg-[#1F3A5F] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#294c78] disabled:opacity-60">
-                            {saving ? "Saving..." : editingTask ? "Save changes" : "Add task"}
+                            {saving ? "Saving..." : "Add task"}
                         </button>
-                        {editingTask && <button type="button" onClick={cancelEdit} className="rounded-md border border-[#C5CEDB] px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>}
                     </div>
                 </form>}
 
@@ -308,7 +332,7 @@ const Tasks = () => {
                                         <span>By {task.owner}</span>
                                     </div>
                                     <div className="mt-3 flex gap-2">
-                                        <button type="button" onClick={() => startEditing(task)} className="rounded-md border border-[#C5CEDB] px-3 py-1.5 text-xs font-medium text-[#1F3A5F] hover:bg-slate-50">Edit</button>
+                                        <Link to={`/tasks/${task._id}`} state={{ edit: true }} className="rounded-md border border-[#C5CEDB] px-3 py-1.5 text-xs font-medium text-[#1F3A5F] hover:bg-slate-50">Edit</Link>
                                         <button type="button" onClick={() => removeTask(task._id)} className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-[#9B2C2C] hover:bg-red-50">Delete</button>
                                     </div>
                                 </article>

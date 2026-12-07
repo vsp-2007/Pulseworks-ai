@@ -29,6 +29,32 @@ const taskSchema = new mongoose.Schema({
         type: String,
         default: "",
     },
+    taskvisibility: {
+        type : String,
+        enum : ["Private","Public"],
+        default : "Private"
+    },
+    workspace : {
+        type : mongoose.Schema.Types.ObjectId,
+        ref : "workspace",
+        required : false
+    },
+
+    
+    attachments: [{
+        url: {
+            type: String,
+            required: true,
+        },
+        publicId: {
+            type: String,
+            required: true,
+        },
+        originalName: {
+            type: String,
+            required: true,
+        },
+    }],
     userId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",

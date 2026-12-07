@@ -30,7 +30,7 @@ const Register = () => {
         setSubmitting(true);
         try {
             await createAccount(values);
-            navigate("/tasks");
+            navigate("/workspace");
         } catch (requestError) {
             setError(requestError.response?.data?.message || "Unable to create your workspace. Please try again.");
         } finally {

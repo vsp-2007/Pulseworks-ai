@@ -24,7 +24,7 @@ const Login = () => {
         setSubmitting(true);
         try {
             await login(values);
-            navigate("/tasks");
+            navigate("/workspace");
         } catch (requestError) {
             setError(requestError.response?.data?.message || "Unable to log in. Please try again.");
         } finally {
