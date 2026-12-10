@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "../middlewares/auth.js";
 
 export function socketAuth(socket, next) {
     const token = socket.handshake.auth?.token;
@@ -7,7 +8,7 @@ export function socketAuth(socket, next) {
     }
 
     try {
-        socket.user = jwt.verify(token, process.env.JWT_SECRET);
+        socket.user = jwt.verify(token, JWT_SECRET);
         return next();
     } catch {
         return next(new Error("Invalid or expired token"));

@@ -557,3 +557,50 @@ console.log("Error",err)
 }}
 
 testFn()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---------------------------------------------------------------
+logging 
+logging is a mechanism that is used to store or capture events or activities inside a application.
+---------------
+
+
+importance of logging
+
+without logging we cant identify locate a problem or bug in the application'
+
+
+
+
+=---------------------
+testing:-
+testing its a proc of validating application or software .
+
+
+types
+unit test, 
+interation testing, 
+regression testing ,
+etc
+
+---------------
+jest -- is used framework which is used for unit testing 
+supertest is a library which is used for api testing

@@ -1,15 +1,63 @@
-import workspaceHandler from "./workspaceHandler.js";
+import logger from "../config/logger.js";
 
-export default function socketHandler(io) {
+const userRoom = (userId) => `user:${userId}`;
+
+export default function socketHandler(io, workspaceRooms) {
     io.on("connection", (socket) => {
-        console.log(`Socket connected: ${socket.id}`);
+        logger.info("Socket connected", { socketId: socket.id });
+        socket.join(userRoom(socket.user.userId));
 
-        workspaceHandler(io, socket);
+        socket.on("join_workspace", async (payload = {}, acknowledge = () => {}) => {
+            const workspaceId = payload?.workspaceId;
+            if (typeof workspaceId !== "string") {
+                return acknowledge({ ok: false, error: "Invalid workspace." });
+            }
 
-  
+            try {
+                await workspaceRooms.joinRoom(socket.user.userId, workspaceId);
+                return acknowledge({ ok: true });
+            } catch (error) {
+                if (error.message === "You do not have access to this workspace.") {
+                    return acknowledge({ ok: false, error: error.message });
+                }
+                logger.error("Could not join workspace chat", { error: error.message });
+                return acknowledge({ ok: false, error: "Could not join workspace chat." });
+            }
+        });
+
+        socket.on("workspace_message", async (payload = {}, acknowledge = () => {}) => {
+            const room = socket.data.workspaceRoom;
+            const text = payload?.text;
+            if (!room) {
+                return acknowledge({ ok: false, error: "Join a workspace before sending a message." });
+            }
+            if (typeof text !== "string" || !text.trim() || text.trim().length > 2000) {
+                return acknowledge({ ok: false, error: "Messages must be between 1 and 2,000 characters." });
+            }
+
+            const workspaceId = room.slice("workspace:".length);
+            try {
+                if (!await workspaceRooms.isMember(socket.user.userId, workspaceId)) {
+                    await workspaceRooms.leaveRoom(socket.user.userId, workspaceId);
+                    return acknowledge({ ok: false, error: "You no longer have access to this workspace." });
+                }
+
+                io.to(room).emit("workspace_message", {
+                    id: `${socket.id}:${Date.now()}`,
+                    userId: socket.user.userId,
+                    userName: socket.user.name || "Workspace member",
+                    text: text.trim(),
+                    createdAt: new Date().toISOString(),
+                });
+                return acknowledge({ ok: true });
+            } catch (error) {
+                logger.error("Could not send workspace message", { error: error.message });
+                return acknowledge({ ok: false, error: "Could not send your message." });
+            }
+        });
 
         socket.on("send_message", (data) => {
-            console.log("Received message:", data);
+            logger.info("Received socket message", { socketId: socket.id });
             socket.emit("receive_message", {
                 response: "Message received successfully",
                 data,
@@ -32,77 +80,9 @@ export default function socketHandler(io) {
         });
 
         socket.on("disconnect", () => {
-            console.log(`Socket disconnected: ${socket.id}`);
+            logger.info("Socket disconnected", { socketId: socket.id });
         });
     });
 
     return io;
 }
-      /*
-         * Workspace event handlers were moved to workspaceHandler.js:
-        socket.on("join_workspace", async (payload = {}, acknowledge = () => {}) => {
-            if (!socket.user?.userId) {
-                return acknowledge({ ok: false, error: "Sign in to join workspace chat." });
-            }
-            const workspaceId = payload?.workspaceId;
-            if (typeof workspaceId !== "string" || !/^[a-f\d]{24}$/i.test(workspaceId)) {
-                return acknowledge({ ok: false, error: "Invalid workspace." });
-            }
-
-            try {
-                const membership = await WorkspaceUserMap.exists({
-                    userId: socket.user.userId,
-                    workspaceId,
-                });
-                if (!membership) {
-                    return acknowledge({ ok: false, error: "You do not have access to this workspace." });
-                }
-
-                if (socket.data.workspaceRoom) {
-                    await socket.leave(socket.data.workspaceRoom);
-                }
-                socket.data.workspaceRoom = `workspace:${workspaceId}`;
-                await socket.join(socket.data.workspaceRoom);
-                return acknowledge({ ok: true });
-            } catch (error) {
-                console.error("Could not join workspace chat:", error.message);
-                return acknowledge({ ok: false, error: "Could not join workspace chat." });
-            }
-        });
-
-        socket.on("workspace_message", async (payload = {}, acknowledge = () => {}) => {
-            const workspaceRoom = socket.data.workspaceRoom;
-            if (!socket.user?.userId || !workspaceRoom) {
-                return acknowledge({ ok: false, error: "Join a workspace before sending a message." });
-            }
-            const text = payload?.text;
-            if (typeof text !== "string" || !text.trim() || text.trim().length > 2000) {
-                return acknowledge({ ok: false, error: "Messages must be between 1 and 2,000 characters." });
-            }
-
-            try {
-                const workspaceId = workspaceRoom.slice("workspace:".length);
-                const membership = await WorkspaceUserMap.exists({
-                    userId: socket.user.userId,
-                    workspaceId,
-                });
-                if (!membership) {
-                    await socket.leave(workspaceRoom);
-                    delete socket.data.workspaceRoom;
-                    return acknowledge({ ok: false, error: "You no longer have access to this workspace." });
-                }
-
-                io.to(workspaceRoom).emit("workspace_message", {
-                    id: `${socket.id}:${Date.now()}`,
-                    userId: socket.user.userId,
-                    userName: socket.user.name || "Workspace member",
-                    text: text.trim(),
-                    createdAt: new Date().toISOString(),
-                });
-                return acknowledge({ ok: true });
-            } catch (error) {
-                console.error("Could not send workspace message:", error.message);
-                return acknowledge({ ok: false, error: "Could not send your message." });
-            }
-        });
-         */

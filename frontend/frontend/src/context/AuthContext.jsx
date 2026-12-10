@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api from "../api/client.js";
+import { disconnectSocket } from "../socket.js";
 
 const AuthContext = createContext(null);
 
@@ -37,6 +38,7 @@ export const AuthProvider = ({ children }) => {
 
     const logout = async () => {
         await api.post("/auth/logout");
+        disconnectSocket();
         localStorage.removeItem("token");
         setUser(null);
     };

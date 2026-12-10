@@ -1,45 +1,48 @@
 import { createServer } from "node:http";
-import { Server } from "socket.io";
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
-// Legacy bootstrap retained for reference; do not combine it with the direct Socket.IO setup below.
-// import initializeSockets from "./sockets/sockets.js";
 import authRouter from "./routes/auth.js";
 import tasksRouter from "./routes/tasks.js";
 import usersRouter from "./routes/users.js";
 import requireAuth from "./middlewares/auth.js";
+import aiRateLimiter from "./middlewares/rateLimit.js";
 import aiRouter from "./routes/airoute.js";
-import workspace from "./routes/workSpace.js";
-import socketAuth from "./sockets/socketAuth.js"
-import socketHandler from "./sockets/socketHandler.js";
-import workspaceHandler from "./sockets/workspaceHandler.js";
-
+import workspaceRouter from "./routes/workSpace.js";
+import initializeSockets from "./sockets/sockets.js";
+import logger from "./config/logger.js";
+import morgan from "morgan";
 
 const app = express();
 const server = createServer(app);
 const port = process.env.PORT || 3000;
-// initializeSockets(server);
-const io = new Server(server, { cors: { origin: true } });
+const { io, workspaceRooms } = initializeSockets(server);
 app.set("io", io);
-io.use(socketAuth);
-workspaceHandler(io);
-app.set("workspacehandler",workspaceHandler);
+app.set("workspacehandler", workspaceRooms);
 
+app.use(
+    morgan("combined",{
+        stream : {
+            write : (message) => {
+                logger.http(message.trim());
+            }
+        }
+    })
+);
 
 
 app.use(express.json());
 app.use(cors());
 app.use((req, res, next) => {
-    console.log("received:", req.method, req.path);
+    logger.info("HTTP request", { method: req.method, path: req.path });
     next();
 });
 
 app.use("/api/auth", authRouter);
-app.use("/api/tasks", tasksRouter);
+app.use("/api/tasks", requireAuth, tasksRouter);
 app.use("/api/users", usersRouter);
-app.use("/api/ai", requireAuth, aiRouter)
-app.use("/api/workspace", requireAuth, workspace);
+app.use("/api/ai", requireAuth, aiRateLimiter, aiRouter);
+app.use("/api/workspace", requireAuth, workspaceRouter);
 
 
 app.get("/api/health", (req, res) => {
@@ -83,25 +86,26 @@ app.use((error, req, res, next) => {
         return res.status(400).json({ message: error.message });
     }
 
-    console.error("API request failed:", error.message);
+    logger.error("API request failed", { error: error.message });
     return res.status(500).json({ message: "Unable to complete the request" });
 });
 
 const start = async () => {
-    //MongoDB connection
+    const missingConfiguration = ["MONGO_URI", "JWT_SECRET"]
+        .filter((name) => !process.env[name]);
+    if (missingConfiguration.length) {
+        throw new Error(`Missing required environment variables: ${missingConfiguration.join(", ")}`);
+    }
+
     await mongoose.connect(process.env.MONGO_URI);
-    console.log("MongoDB Connected");
-    // Previous setup listened through Socket.IO itself, creating a separate HTTP server:
-    // io.listen(port, () => {
-    //     console.log(`API running at http://localhost:${port}`);
-    // });
+    logger.info("MongoDB connected");
     server.listen(port, () => {
-        console.log(`API running at http://localhost:${port}`);
+        logger.info("API listening", { url: `http://localhost:${port}` });
     });
 };
 
 start().catch((error) => {
-    console.error("Could not start the application:", error.message);
+    logger.error("Could not start the application", { error: error.message });
     process.exitCode = 1;
 });
 

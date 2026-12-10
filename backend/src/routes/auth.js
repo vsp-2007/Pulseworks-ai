@@ -2,10 +2,9 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-import requireAuth from "../middlewares/auth.js";
+import requireAuth, { JWT_SECRET } from "../middlewares/auth.js";
 
 const router = Router();
-const jwtSecret = process.env.JWT_SECRET;
 
 const publicUser = (user) => ({
     id: user._id.toString(),
@@ -21,7 +20,7 @@ const issueToken = (user) => jwt.sign(
         email: user.email,
         role: user.role,
     },
-    jwtSecret,
+    JWT_SECRET,
     { expiresIn: "1h" }
 );
 
@@ -99,24 +98,3 @@ router.post("/logout", requireAuth, (req, res) => {
 });
 
 export default router;
-
-// router.post("/signup",async(req,res)=>{
-//     const{name,email,password} = req.body;
-//     if (!name || !email || !password){
-//         return res.status(400).json({message:"name,email,password are required"});
-//
-//     }
-//     if(password.length<8){
-//         return res.status(400).json({message:"Password must be at least 8 character"});
-//     }
-//
-//     const passwordHash = await bcrypt.hash(password,10);
-//     const user = await User.create({name,email,passwordHash});
-//     res.status(201).json({
-//         message: "account created",
-//         user : user
-//     });
-//
-// });
-//
-// export default router

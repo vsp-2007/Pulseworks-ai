@@ -5,46 +5,50 @@ import WorkspaceMember from "../models/wsUserMap.js";
 import User from "../models/User.js";
 
 const router = Router();
-const objectIdPattern = /^[a-f\d]{24}$/i;
+const isValidId = (id) => typeof id === "string" && /^[a-f\d]{24}$/i.test(id);
 
-const validObjectId = (id) => typeof id === "string" && objectIdPattern.test(id);
-const validWorkspaceId = validObjectId;
-const workspaceRole = (membership, workspace) => {
-    const userId = membership.userId?._id || membership.userId;
-    if (String(userId) === String(workspace.userId)) return "admin";
-    return membership.role === "admin" ? "admin" : "member";
-};
+const roleFor = (membership, workspace) => (
+    String(membership.userId?._id || membership.userId) === String(workspace.userId) ||
+    membership.role === "admin"
+        ? "admin"
+        : "member"
+);
 
-const getWorkspaceAccess = async (workspaceId, userId) => {
-    if (!validWorkspaceId(workspaceId)) return { status: 404 };
-
+const getAccess = async (workspaceId, userId) => {
+    if (!isValidId(workspaceId)) return null;
     const workspace = await Workspace.findById(workspaceId);
-    if (!workspace) return { status: 404 };
-
+    if (!workspace) return null;
     const membership = await WorkspaceMember.findOne({ workspaceId, userId });
-    if (!membership) return { status: 404 };
-
-    return {
-        workspace,
-        membership,
-        role: workspaceRole(membership, workspace),
-    };
+    if (!membership) return null;
+    return { workspace, membership, role: roleFor(membership, workspace) };
 };
 
-const publicMember = (membership, workspace) => {
-    const user = membership.userId;
-    if (!user) return null;
+const requireAdmin = async (workspaceId, userId, res) => {
+    const access = await getAccess(workspaceId, userId);
+    if (!access) {
+        res.status(404).json({ message: "Workspace not found" });
+        return null;
+    }
+    if (access.role !== "admin") {
+        res.status(403).json({ message: "Workspace admin access required" });
+        return null;
+    }
+    return access;
+};
 
+const toPublicMember = (membership, workspace) => {
+    const user = membership.userId;
+    if (!user || !user._id) return null;
     return {
         id: user._id.toString(),
         name: user.name,
         email: user.email,
-        role: workspaceRole(membership, workspace),
+        role: roleFor(membership, workspace),
     };
 };
 
 const serializeWorkspace = (workspace, role, memberships = []) => {
-    const members = memberships.map((membership) => publicMember(membership, workspace)).filter(Boolean);
+    const members = memberships.map((membership) => toPublicMember(membership, workspace)).filter(Boolean);
     return {
         _id: workspace._id,
         name: workspace.name,
@@ -55,93 +59,25 @@ const serializeWorkspace = (workspace, role, memberships = []) => {
     };
 };
 
-const revokeWorkspaceSockets = async (io, workspaceId, userId = null) => {
-    const room = `workspace:${workspaceId}`;
-    const matchingSockets = [...io.sockets.sockets.values()].filter((socket) => (
-        socket.data.workspaceRoom === room &&
-        (userId === null || String(socket.user?.userId) === String(userId))
-    ));
-
-    await Promise.all(matchingSockets.map(async (socket) => {
-        await socket.leave(room);
-        delete socket.data.workspaceRoom;
-        socket.emit("workspace_access_revoked", { message: "Your access to this workspace chat has ended." });
-    }));
-};
-
-const requireWorkspaceAdmin = async (workspaceId, userId, res) => {
-    const access = await getWorkspaceAccess(workspaceId, userId);
-    if (access.status) {
-        res.status(access.status).json({ message: "Workspace not found" });
-        return null;
+const revokeMemberSockets = async (req, workspaceId, userId) => {
+    const workspaceRooms = req.app.get("workspacehandler");
+    if (!workspaceRooms?.leaveRoom) {
+        throw new Error("Workspace socket handler is not configured");
     }
-    if (access.role !== "admin") {
-        res.status(403).json({ message: "Workspace admin access required" });
-        return null;
-    }
-    return access;
-};
-
-const createWorkspace = async (req, res, next) => {
-    try {
-        const name = req.body?.name ?? req.body?.content?.name;
-        if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 60) {
-            return res.status(400).json({ message: "Workspace name must be between 2 and 60 characters" });
-        }
-
-        const userId = req.user.userId;
-        const workspace = await Workspace.create({ name: name.trim(), userId });
-        await WorkspaceMember.create({ userId, workspaceId: workspace._id, role: "admin" });
-        const status = req.path === "/add" ? 200 : 201;
-        const creator = {
-            id: userId,
-            name: req.user.name,
-            email: req.user.email,
-            role: "admin",
-        };
-        return res.status(status).json({
-            message: "Workspace created successfully",
-            workspace: {
-                ...serializeWorkspace(workspace, "admin"),
-                members: [creator],
-                memberCount: 1,
-            },
-        });
-    } catch (error) {
-        return next(error);
-    }
+    await workspaceRooms.leaveRoom(userId, workspaceId);
 };
 
 router.get("/", async (req, res, next) => {
     try {
-        const ownMemberships = await WorkspaceMember.find({ userId: req.user.userId }).populate("workspaceId");
-        const uniqueWorkspaces = new Map();
-        ownMemberships.forEach((membership) => {
-            if (membership.workspaceId) uniqueWorkspaces.set(String(membership.workspaceId._id), {
-                workspace: membership.workspaceId,
-                membership,
-            });
-        });
-
-        const workspaceIds = [...uniqueWorkspaces.keys()];
-        const allMemberships = workspaceIds.length
-            ? await WorkspaceMember.find({ workspaceId: { $in: workspaceIds } }).populate("userId", "name email")
-            : [];
-        const membersByWorkspace = new Map();
-        allMemberships.forEach((membership) => {
-            const workspaceId = String(membership.workspaceId);
-            const members = membersByWorkspace.get(workspaceId) || [];
-            members.push(membership);
-            membersByWorkspace.set(workspaceId, members);
-        });
-
-        const workspaces = [...uniqueWorkspaces.entries()].map(([id, { workspace, membership }]) => (
-            serializeWorkspace(
-                workspace,
-                workspaceRole(membership, workspace),
-                membersByWorkspace.get(id) || []
-            )
-        ));
+        const memberships = await WorkspaceMember.find({ userId: req.user.userId }).populate("workspaceId");
+        const workspaces = [];
+        for (const membership of memberships) {
+            if (!membership.workspaceId) continue;
+            const workspace = membership.workspaceId;
+            const members = await WorkspaceMember.find({ workspaceId: workspace._id })
+                .populate("userId", "name email");
+            workspaces.push(serializeWorkspace(workspace, roleFor(membership, workspace), members));
+        }
         return res.json({ workspaces });
     } catch (error) {
         return next(error);
@@ -150,9 +86,8 @@ router.get("/", async (req, res, next) => {
 
 router.get("/:workspaceId", async (req, res, next) => {
     try {
-        const access = await getWorkspaceAccess(req.params.workspaceId, req.user.userId);
-        if (access.status) return res.status(404).json({ message: "Workspace not found" });
-
+        const access = await getAccess(req.params.workspaceId, req.user.userId);
+        if (!access) return res.status(404).json({ message: "Workspace not found" });
         const memberships = await WorkspaceMember.find({ workspaceId: access.workspace._id })
             .populate("userId", "name email");
         return res.json({
@@ -163,19 +98,42 @@ router.get("/:workspaceId", async (req, res, next) => {
     }
 });
 
+const createWorkspace = async (req, res, next) => {
+    try {
+        const name = req.body?.name ?? req.body?.content?.name;
+        if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 60) {
+            return res.status(400).json({ message: "Workspace name must be between 2 and 60 characters" });
+        }
+        const userId = req.user.userId;
+        const workspace = await Workspace.create({ name: name.trim(), userId });
+        const membership = await WorkspaceMember.create({ userId, workspaceId: workspace._id, role: "admin" });
+        const creator = {
+            _id: userId,
+            name: req.user.name,
+            email: req.user.email,
+        };
+        return res.status(req.path === "/add" ? 200 : 201).json({
+            message: "Workspace created successfully",
+            workspace: serializeWorkspace(workspace, "admin", [
+                { ...membership.toObject(), userId: creator, role: "admin" },
+            ]),
+        });
+    } catch (error) {
+        return next(error);
+    }
+};
+
 router.post("/", createWorkspace);
 router.post("/add", createWorkspace);
 
 router.patch("/:workspaceId", async (req, res, next) => {
     try {
-        const access = await requireWorkspaceAdmin(req.params.workspaceId, req.user.userId, res);
+        const access = await requireAdmin(req.params.workspaceId, req.user.userId, res);
         if (!access) return;
-
         const name = req.body?.name;
         if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 60) {
             return res.status(400).json({ message: "Workspace name must be between 2 and 60 characters" });
         }
-
         access.workspace.name = name.trim();
         await access.workspace.save();
         const memberships = await WorkspaceMember.find({ workspaceId: access.workspace._id })
@@ -190,10 +148,9 @@ router.patch("/:workspaceId", async (req, res, next) => {
 });
 
 const addMember = async (workspaceId, userId, requesterId, res) => {
-    const access = await requireWorkspaceAdmin(workspaceId, requesterId, res);
+    const access = await requireAdmin(workspaceId, requesterId, res);
     if (!access) return null;
-
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
+    if (!mongoose.isValidObjectId(userId)) {
         res.status(400).json({ message: "Invalid user" });
         return null;
     }
@@ -202,36 +159,34 @@ const addMember = async (workspaceId, userId, requesterId, res) => {
         res.status(404).json({ message: "User not found" });
         return null;
     }
-
-    const existing = await WorkspaceMember.findOne({ workspaceId, userId });
-    if (existing) {
+    if (await WorkspaceMember.exists({ workspaceId, userId })) {
         res.status(409).json({ message: "This user is already a workspace member" });
         return null;
     }
-
     const membership = await WorkspaceMember.create({ workspaceId, userId, role: "member" });
     return { access, membership, user };
 };
 
 router.post("/:workspaceId/invites", async (req, res, next) => {
     try {
-        const access = await requireWorkspaceAdmin(req.params.workspaceId, req.user.userId, res);
+        const access = await requireAdmin(req.params.workspaceId, req.user.userId, res);
         if (!access) return;
-
         const email = req.body?.email;
         if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
             return res.status(400).json({ message: "Enter a valid email address" });
         }
         const user = await User.findOne({ email: email.trim().toLowerCase() }).select("name email");
-        if (!user) {
-            return res.status(404).json({ message: "No account exists for that email yet" });
-        }
-
+        if (!user) return res.status(404).json({ message: "No account exists for that email yet" });
         const result = await addMember(req.params.workspaceId, user._id, req.user.userId, res);
         if (!result) return;
         return res.status(201).json({
-            message: "Member invited successfully",
-            member: publicMember({ ...result.membership.toObject(), userId: result.user }, result.access.workspace),
+            message: "Member added successfully",
+            member: {
+                id: result.user._id.toString(),
+                name: result.user.name,
+                email: result.user.email,
+                role: "member",
+            },
         });
     } catch (error) {
         return next(error);
@@ -241,9 +196,12 @@ router.post("/:workspaceId/invites", async (req, res, next) => {
 const addUserToWorkspace = async (req, res, next) => {
     try {
         const content = req.body?.content || req.body;
-        const userId = content?.userId;
-        const workspaceId = req.params.workspaceId ?? content?.workspaceId;
-        const result = await addMember(workspaceId, userId, req.user.userId, res);
+        const result = await addMember(
+            req.params.workspaceId ?? content?.workspaceId,
+            content?.userId,
+            req.user.userId,
+            res
+        );
         if (!result) return;
         return res.status(200).json({ message: "User added to workspace successfully", map: result.membership });
     } catch (error) {
@@ -256,17 +214,15 @@ router.post("/adduser/:workspaceId", addUserToWorkspace);
 
 router.delete("/:workspaceId/members/:memberId", async (req, res, next) => {
     try {
-        const access = await requireWorkspaceAdmin(req.params.workspaceId, req.user.userId, res);
+        const access = await requireAdmin(req.params.workspaceId, req.user.userId, res);
         if (!access) return;
-
-        if (!validObjectId(req.params.memberId)) {
+        if (!isValidId(req.params.memberId)) {
             return res.status(400).json({ message: "Invalid member" });
         }
-        const memberId = new mongoose.Types.ObjectId(req.params.memberId).toString();
-        if (String(access.workspace.userId) === memberId) {
+        const memberId = new mongoose.Types.ObjectId(req.params.memberId);
+        if (String(access.workspace.userId) === memberId.toString()) {
             return res.status(400).json({ message: "The workspace creator cannot be removed" });
         }
-
         const result = await WorkspaceMember.deleteOne({
             workspaceId: access.workspace._id,
             userId: memberId,
@@ -274,11 +230,7 @@ router.delete("/:workspaceId/members/:memberId", async (req, res, next) => {
         if (!result.deletedCount) {
             return res.status(404).json({ message: "Workspace member not found" });
         }
-        await revokeWorkspaceSockets(
-            req.app.get("io"),
-            access.workspace._id,
-            memberId
-        );
+        await revokeMemberSockets(req, access.workspace._id, memberId);
         return res.json({ message: "Member removed successfully" });
     } catch (error) {
         return next(error);
@@ -287,17 +239,16 @@ router.delete("/:workspaceId/members/:memberId", async (req, res, next) => {
 
 router.delete("/:workspaceId/leave", async (req, res, next) => {
     try {
-        const access = await getWorkspaceAccess(req.params.workspaceId, req.user.userId);
-        if (access.status) return res.status(404).json({ message: "Workspace not found" });
+        const access = await getAccess(req.params.workspaceId, req.user.userId);
+        if (!access) return res.status(404).json({ message: "Workspace not found" });
         if (String(access.workspace.userId) === String(req.user.userId)) {
             return res.status(400).json({ message: "The workspace creator cannot leave. Delete the workspace instead." });
         }
-
         await WorkspaceMember.deleteOne({
             workspaceId: access.workspace._id,
             userId: req.user.userId,
         });
-        await revokeWorkspaceSockets(req.app.get("io"), access.workspace._id, req.user.userId);
+        await revokeMemberSockets(req, access.workspace._id, req.user.userId);
         return res.json({ message: "You left the workspace successfully" });
     } catch (error) {
         return next(error);
@@ -306,12 +257,12 @@ router.delete("/:workspaceId/leave", async (req, res, next) => {
 
 router.delete("/:workspaceId", async (req, res, next) => {
     try {
-        const access = await requireWorkspaceAdmin(req.params.workspaceId, req.user.userId, res);
+        const access = await requireAdmin(req.params.workspaceId, req.user.userId, res);
         if (!access) return;
-
+        const memberships = await WorkspaceMember.find({ workspaceId: access.workspace._id }).select("userId");
+        await Promise.all(memberships.map(({ userId }) => revokeMemberSockets(req, access.workspace._id, userId)));
         await Workspace.deleteOne({ _id: access.workspace._id });
         await WorkspaceMember.deleteMany({ workspaceId: access.workspace._id });
-        await revokeWorkspaceSockets(req.app.get("io"), access.workspace._id);
         return res.json({ message: "Workspace deleted successfully" });
     } catch (error) {
         return next(error);
@@ -319,3 +270,18 @@ router.delete("/:workspaceId", async (req, res, next) => {
 });
 
 export default router;
+
+/*
+ * Incomplete workspace-route draft from the working copy, retained for reference:
+ *
+ * router.post("/add", async (req, res) => {
+ *     let workspaceName =
+ *     if (mapresult) {}
+ * });
+ *
+ * router.post("/adduser/:workspaceid", async (req, res) => {
+ *     const constent = req.body?.content;
+ *     const email = content?.email;
+ *     const result = await User.findOne({});
+ * });
+ */

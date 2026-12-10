@@ -1,14 +1,17 @@
 import { Router } from "express";
 import mongoose from "mongoose";
-import { analyseContent } from "../ai/gemini-test.js";
+import { analyseContent, isAiConfigured } from "../ai/gemini-test.js";
 import Task from "../models/Tasks.js";
 
 const router = Router();
 
 router.post("/analyse", async (req, res) => {
-    const content = req.body.content;
+    const content = req.body?.content;
     if (typeof content !== "string" || content.trim() === "") {
         return res.status(400).json({ message: "Content is required" });
+    }
+    if (!isAiConfigured()) {
+        return res.status(503).json({ message: "AI analysis is not configured" });
     }
     const customPrompt = typeof req.body?.customPrompt === "string" ? req.body.customPrompt.trim() : "";
     const result = await analyseContent(content, customPrompt || undefined);
@@ -26,6 +29,9 @@ router.post("/analyse/:taskId", async (req, res) => {
         return res.status(404).json({ message: "Task not found" });
     }
 
+    if (!isAiConfigured()) {
+        return res.status(503).json({ message: "AI analysis is not configured" });
+    }
     const description = task.description;
     const customPrompt = typeof req.body?.customPrompt === "string" ? req.body.customPrompt.trim() : "";
     const prompt = `Task description: ${description}`;

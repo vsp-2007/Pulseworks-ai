@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { io } from "socket.io-client";
 import { useAuth } from "../context/AuthContext.jsx";
+import { disconnectSocket, getSocket } from "../socket.js";
 
 const WorkspaceChat = ({ workspace, onClose }) => {
     const { user } = useAuth();
@@ -16,13 +16,10 @@ const WorkspaceChat = ({ workspace, onClose }) => {
     useEffect(() => {
         if (!token) return undefined;
 
-        const socket = io("http://localhost:3000", {
-            auth: { token },
-            autoConnect: false,
-        });
+        const socket = getSocket(token);
         socketRef.current = socket;
 
-        socket.on("connect", () => {
+        const handleConnect = () => {
             setConnection("Joining");
             socket.timeout(5000).emit("join_workspace", { workspaceId: workspace._id }, (timeoutError, response) => {
                 if (timeoutError) {
@@ -38,24 +35,35 @@ const WorkspaceChat = ({ workspace, onClose }) => {
                 setError("");
                 setConnection("Live");
             });
-        });
-        socket.on("workspace_message", (message) => {
+        };
+        const handleMessage = (message) => {
             setMessages((current) => [...current, message]);
-        });
-        socket.on("workspace_access_revoked", (event) => {
+        };
+        const handleAccessRevoked = (event) => {
             setConnection("Offline");
             setError(event?.message || "Your workspace access has ended.");
             socket.disconnect();
-        });
-        socket.on("disconnect", () => setConnection("Offline"));
-        socket.on("connect_error", () => {
+        };
+        const handleDisconnect = () => setConnection("Offline");
+        const handleConnectError = () => {
             setConnection("Offline");
             setError("Unable to connect to workspace chat.");
-        });
+        };
+
+        socket.on("connect", handleConnect);
+        socket.on("workspace_message", handleMessage);
+        socket.on("workspace_access_revoked", handleAccessRevoked);
+        socket.on("disconnect", handleDisconnect);
+        socket.on("connect_error", handleConnectError);
         socket.connect();
 
         return () => {
-            socket.disconnect();
+            socket.off("connect", handleConnect);
+            socket.off("workspace_message", handleMessage);
+            socket.off("workspace_access_revoked", handleAccessRevoked);
+            socket.off("disconnect", handleDisconnect);
+            socket.off("connect_error", handleConnectError);
+            disconnectSocket(socket);
             socketRef.current = null;
         };
     }, [token, workspace._id]);

@@ -36,7 +36,7 @@ const taskSchema = new mongoose.Schema({
     },
     workspace : {
         type : mongoose.Schema.Types.ObjectId,
-        ref : "workspace",
+        ref : "Workspace",
         required : false
     },
 

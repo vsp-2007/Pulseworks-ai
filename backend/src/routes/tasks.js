@@ -1,12 +1,11 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import Task from "../models/Tasks.js";
-import requireAuth from "../middlewares/auth.js";
 import uploadTaskAttachments from "../middlewares/taskAttachments.js";
 import cloudinary, { isCloudinaryConfigured, uploadTaskImage } from "../services/cloudinary.js";
+import WorkspaceMember from "../models/wsUserMap.js";
 
 const router = Router();
-router.use(requireAuth);
 const MAX_TASK_ATTACHMENTS = 20;
 
 // let tasks = [{
@@ -188,6 +187,13 @@ router.post("/wstask", async (req, res, next) => {
             !mongoose.isValidObjectId(workspaceId)) {
             return res.status(400).json({ message: "A title, owner, and valid workspace ID are required" });
         }
+        const membership = await WorkspaceMember.exists({
+            userId: req.user.userId,
+            workspaceId,
+        });
+        if (!membership) {
+            return res.status(403).json({ message: "You do not have access to this workspace" });
+        }
 
         const task = await Task.create({
             title: title.trim(),
@@ -198,6 +204,11 @@ router.post("/wstask", async (req, res, next) => {
             workspace: workspaceId,
             taskvisibility: "Public",
         });
+        const workspaceRooms = req.app.get("workspacehandler");
+        if (!workspaceRooms) {
+            throw new Error("Workspace socket handler is not configured");
+        }
+        workspaceRooms.broadcastEvent(workspaceId, "new_task", task);
         return res.status(201).json(task);
     } catch (error) {
         return next(error);
@@ -246,45 +257,5 @@ router.delete("/:id", async (req, res, next) => {
 
 
 
-
-// res.json(tasks)
-// tasks = [...tasks, {
-//     id: nextId++,
-//     title: title,
-//     description: description,
-//     status: status,
-//     owner: owner
-// }]
-
-// let updatedTask = {}
-// tasks = tasks.map((el) => {
-//     if (el.id === Number(req.params.id)) {
-//         updatedTask = {
-//             id: el.id,
-//             title: title || el.title,
-//             description: description || el.description,
-//             status: status || el.status,
-//             owner: owner || el.owner
-//         }
-//         return updatedTask
-//     } else {
-//         return el
-//     }
-// })
-// res.json({
-//     message: "task updated",
-//     updatedTask: updatedTask
-// })
-
-//  const task = tasks.find((el) => el.id === Number(req.params.id))
-// if(!task){
-//     return res.status(404).json({message : "task not found"})
-// }
-// const remaining = tasks.filter((el) => { return el.id !== Number(req.params.id) })
-// tasks = remaining
-// res.json({
-//     message: "Successfully deleted",
-//     tasks: tasks
-// })
 
 export default router;
