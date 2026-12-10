@@ -5,10 +5,14 @@ PulseWorks AI uses a React/Vite frontend and an Express/Mongoose backend. The ba
 ## Run locally
 
 1. Start MongoDB locally, or provide a `MONGO_URI` connection string.
-2. Copy `backend/.env.example` to `backend/.env` and set `MONGO_URI`, `JWT_SECRET`, and the Cloudinary credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`). Keep `.env` private; only the backend uses these values.
+2. Create `backend/.env` and set `MONGO_URI`, `JWT_SECRET`, and the Cloudinary credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`). Keep `.env` private; only the backend uses these values.
 3. In `backend`, run `npm install` and `npm run dev`.
-4. In `frontend/frontend`, run `npm install` and `npm run dev`.
+4. In `frontend`, run `npm install` and `npm run dev`.
 5. Open the Vite URL shown in the terminal. Vite proxies `/api` and `/socket.io` to the backend. Set `VITE_BACKEND_URL` if the backend is not at the default local development address.
+
+## Run with Docker Compose
+
+From the repository root, run `docker compose up --build`. The backend image includes `backend/.env`, which `npm run dev` loads at startup; Compose also passes those values to the container. Create the file before starting, and keep the image private because it contains your configuration.
 
 For deployments where the frontend and backend use different origins, set `VITE_API_URL` to the API base URL (including `/api`) and `VITE_SOCKET_URL` to the Socket.IO server origin. These frontend variables configure endpoints only; never put `JWT_SECRET`, database credentials, or other server secrets in a `VITE_` variable.
 

@@ -6,8 +6,6 @@
 
 **/.classpath
 **/.dockerignore
-**/.env
-**/*.log
 **/error log
 **/.git
 **/.gitignore

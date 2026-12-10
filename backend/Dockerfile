@@ -34,4 +34,5 @@ COPY . .
 # Expose the port that the application listens on.
 EXPOSE 3000
 
-CMD ["node", "src/server.js"]
+# Run the application.
+CMD npm run dev

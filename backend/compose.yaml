@@ -8,17 +8,6 @@
 # database or a cache. For examples, see the Awesome Compose repository:
 # https://github.com/docker/awesome-compose
 services:
-  mongodb:
-    image: mongo:8
-    restart: unless-stopped
-    volumes:
-      - mongodb-data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   server:
     build:
       context: .
@@ -26,15 +15,8 @@ services:
       - .env
     environment:
       NODE_ENV: production
-      MONGO_URI: mongodb://mongodb:27017/pulseworks
-    depends_on:
-      mongodb:
-        condition: service_healthy
     ports:
-      - "3000:3000"
-
-volumes:
-  mongodb-data:
+      - 3000:3000
 
 # The commented out section below is an example of how to define a PostgreSQL
 # database that your application can use. `depends_on` tells Docker Compose to
