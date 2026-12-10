@@ -1,0 +1,72 @@
+{
+  error: 'querySrv ECONNREFUSED _mongodb._tcp.cluster0.epkuohp.mongodb.net',
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:12:48.152Z'
+}
+{
+  error: 'querySrv ECONNREFUSED _mongodb._tcp.cluster0.epkuohp.mongodb.net',
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:12:50.431Z'
+}
+{
+  error: 'querySrv ECONNREFUSED _mongodb._tcp.cluster0.epkuohp.mongodb.net',
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:16:12.969Z'
+}
+{
+  error: 'querySrv ECONNREFUSED _mongodb._tcp.cluster0.epkuohp.mongodb.net',
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:16:58.839Z'
+}
+{
+  error: 'Missing required environment variables: MONGO_URI',
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:17:17.165Z'
+}
+{
+  error: 'querySrv ECONNREFUSED _mongodb._tcp.cluster0.epkuohp.mongodb.net',
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:17:24.437Z'
+}
+{
+  error: "Could not connect to any servers in your MongoDB Atlas cluster. One common reason is that you're trying to access the database from an IP that isn't whitelisted. Make sure your current IP address is on your Atlas cluster's IP whitelist: https://www.mongodb.com/docs/atlas/security-whitelist/",
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:18:07.751Z'
+}
+{
+  error: "Could not connect to any servers in your MongoDB Atlas cluster. One common reason is that you're trying to access the database from an IP that isn't whitelisted. Make sure your current IP address is on your Atlas cluster's IP whitelist: https://www.mongodb.com/docs/atlas/security-whitelist/",
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:20:19.883Z'
+}
+{
+  error: 'Missing required environment variables: MONGO_URI',
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:24:14.671Z'
+}
+{
+  error: 'querySrv ECONNREFUSED _mongodb._tcp.cluster0.epkuohp.mongodb.net',
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:24:27.942Z'
+}
+{
+  error: 'querySrv ECONNREFUSED _mongodb._tcp.cluster0.epkuohp.mongodb.net',
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:24:46.879Z'
+}
+{
+  error: "Could not connect to any servers in your MongoDB Atlas cluster. One common reason is that you're trying to access the database from an IP that isn't whitelisted. Make sure your current IP address is on your Atlas cluster's IP whitelist: https://www.mongodb.com/docs/atlas/security-whitelist/",
+  level: 'error',
+  message: 'Could not start the application',
+  timestamp: '2026-12-10T09:25:54.976Z'
+}

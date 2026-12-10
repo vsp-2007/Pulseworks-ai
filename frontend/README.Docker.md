@@ -4,6 +4,8 @@ When you're ready, start your application by running:
 `docker compose up --build`.
 
 Your application will be available at http://localhost:5173.
+Nginx serves the frontend routes with SPA fallback and proxies `/api` and
+`/socket.io` requests to the `backend` Compose service.
 
 ### Deploying your application to the cloud
 
