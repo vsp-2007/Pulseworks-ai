@@ -1,4 +1,4 @@
-name: This is my CI file
+name: This is my Backend CI file
 
 on:
   push:
