@@ -5,10 +5,6 @@ on:
     branches:
       - main
 
-env : 
-  MONGO_URI : mongodb+srv://visnupalanisamysudha_db_user:ABJ3kj64IU9zIb0s@cluster0.epkuohp.mongodb.net/pulseworks-ai
-  JWT_SECRET : "some-random-long-string-nothing-here"
-
 jobs:
   sample-test:
     runs-on: ubuntu-latest
